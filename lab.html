@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-Bit Educational CPU</title>
+<style>
+:root{color-scheme:dark;--page:#0a1320;--panel:#111e2d;--line:#314359;--text:#f1f6fc;--sub:#afc0d3;--green:#82dfbc;--gold:#ffd28c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+main{max-width:1150px;margin:auto;padding:clamp(16px,4vw,42px)}
+header{margin:0 0 26px}
+h1{font-size:clamp(28px,5vw,52px);line-height:1.08;margin:10px 0 12px;letter-spacing:-.035em}
+h2{margin:0 0 12px;font-size:1.14rem;line-height:1.3}
+p{margin:0 0 14px;color:var(--sub)}
+.grid{display:grid;grid-template-columns:minmax(225px,.8fr) minmax(0,2fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(12px,2.4vw,24px);min-width:0}
+.eyebrow{color:var(--green);text-transform:uppercase;letter-spacing:.13em;font-size:.8rem;font-weight:750}
+.controls>*+*{margin-top:12px}
+.controls label{display:block;font-weight:650;margin-bottom:4px}
+button,select,input{font:inherit;color:inherit;background:#18283a;border:1px solid #496078;border-radius:8px;padding:7px 10px;max-width:100%}
+select,input{width:100%}
+button{cursor:pointer;font-weight:650}
+button:hover,button[aria-pressed="true"]{border-color:var(--green);color:var(--green)}
+button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.buttons{display:flex;gap:7px;flex-wrap:wrap}
+.output{font-size:clamp(19px,3vw,25px);font-weight:750;color:var(--green);margin-bottom:8px}
+.mono,.tile strong,.signal strong{font-family:ui-monospace,monospace}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(49px,1fr));gap:6px;margin:16px 0}
+.tile,.signal{min-width:0;text-align:center;background:#0d1928;border:1px solid var(--line);border-radius:8px;padding:6px 3px;color:var(--sub)}
+.tile small,.signal small{display:block;font-size:.69rem}
+.tile strong,.signal strong{color:var(--text)}
+.tile[data-active="true"]{border-color:var(--green);background:#183830}
+.signal-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.wave{margin:12px 0 0;display:grid;gap:6px}
+.wave-row{display:grid;grid-template-columns:46px repeat(var(--samples),minmax(0,1fr));align-items:center;color:var(--sub);font-size:.73rem}
+.wave-row b{height:24px;border-inline-start:1px solid #26384e;position:relative;background:#101a25}
+.wave-row b.on{background:#183830}
+.wave-row b::after{content:"";position:absolute;left:0;right:0;border-top:2px solid var(--green);bottom:4px}
+.wave-row b.high::after{bottom:18px}
+footer{color:var(--sub);border-top:1px solid var(--line);font-size:.86rem;margin-top:20px;padding-top:12px}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+[hidden]{display:none!important}
+.rom{display:grid;gap:4px}.rom-row{border:1px solid var(--line);border-radius:7px;padding:6px 9px;white-space:pre-wrap}.rom-row[data-active]{border-color:var(--green);background:#183830}.rom-row small{margin-left:10px;color:var(--green)}
+</style>
+<main>
+<header>
+  <p class="eyebrow">SystemVerilog Lab</p>
+  <h1>4-Bit Educational CPU</h1>
+  <p>Follow one clock edge at a time as a 4-bit accumulator CPU executes a program.</p>
+</header>
+<div class="grid">
+  <section class="panel controls" aria-labelledby="controls-heading">
+    <h2 id="controls-heading">Controls</h2>
+    <div><label for="scenario">Scenario</label><select id="scenario"></select></div>
+    <div id="trace-controls">
+      <p id="step-detail"></p>
+      <div class="buttons"><button id="first">Reset trace</button><button id="prev">Previous step</button><button id="next">Next step</button></div>
+    </div>
+  </section>
+  <section class="panel" aria-labelledby="result-heading">
+    <h2 id="result-heading">CPU state after the edge</h2>
+    <div id="out" class="output" role="status" aria-live="polite"></div>
+    <p id="detail"></p>
+    <div id="visual"></div>
+  </section>
+</div>
+<footer>Execution samples captured by the Icarus Verilog testbench.</footer>
+</main>
+<script>
+'use strict';
+const programs = TRACE_PAYLOAD;
+const el = id => document.getElementById(id);
+const pick = el('scenario');
+const visual = el('visual');
+const hex = n => n.toString(16).toUpperCase();
+const byte = n => hex(n).padStart(2,'0');
+const names = ['LDI','ADD','SUB','JMP','JZ'];
+function disassemble(value) {
+  const op = value >> 4, arg = value & 15;
+  if (op === 15) return 'HLT';
+  return names[op] ? names[op] + ' 0x' + hex(arg) : 'Invalid';
+}
+programs.forEach((program,index) => pick.add(new Option(program.name,index)));
+let index = 0;
+function tile(label,value) {
+  const tile = document.createElement('div');
+  tile.className = 'signal';
+  const caption = document.createElement('small');
+  caption.textContent = label;
+  const data = document.createElement('strong');
+  data.textContent = value;
+  tile.append(caption,data);
+  return tile;
+}
+function render() {
+  const {rom,trace} = programs[Number(pick.value)];
+  const [,oldPc,oldAcc,oldHalt,instruction,enabled,pc,acc,zero,halted] = trace[index];
+  const op = instruction >> 4;
+  const branch = op === 4 && enabled && !oldHalt;
+  el('out').textContent = 'PC 0x' + hex(pc) + ' · ACC 0x' + hex(acc);
+  el('detail').textContent = !enabled ? 'Step disabled. The registers hold through this rising edge.' :
+    oldHalt ? 'CPU is halted. The registers hold.' :
+    branch ? (oldAcc === 0 ? 'JZ taken.' : 'JZ falls through.') :
+    halted ? (op === 15 ? 'HLT executed.' : 'Invalid opcode halted the CPU.') :
+    'Executed ' + disassemble(instruction) + ' on the rising edge.';
+  el('step-detail').textContent = 'Edge ' + (index+1) + ' of ' + trace.length;
+  el('prev').disabled = index === 0;
+  el('next').disabled = index === trace.length-1;
+  visual.replaceChildren();
+  const registers = document.createElement('div');
+  registers.className = 'signal-grid';
+  registers.append(tile('Fetched byte','0x'+byte(instruction)),tile('PC before','0x'+hex(oldPc)),tile('Zero',zero),tile('Halted',halted));
+  visual.append(registers);
+  const heading = document.createElement('h2');
+  heading.textContent = 'Program ROM';
+  visual.append(heading);
+  const table = document.createElement('div');
+  table.className = 'rom';
+  rom.forEach((value,address) => {
+    const cell = document.createElement('div');
+    cell.className = 'rom-row mono';
+    if (address === oldPc) cell.dataset.active = 'true';
+    cell.textContent = '0x'+hex(address)+'   '+byte(value)+'   '+disassemble(value);
+    if (address === oldPc) {
+      const flag = document.createElement('small');
+      flag.textContent = 'Fetched';
+      cell.append(flag);
+    }
+    table.append(cell);
+  });
+  visual.append(table);
+}
+pick.addEventListener('change', () => {index=0; render();});
+el('first').onclick = () => {index=0; render();};
+el('prev').onclick = () => {index--; render();};
+el('next').onclick = () => {index++; render();};
+render();
+</script>
+</html>
