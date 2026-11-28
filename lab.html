@@ -1,140 +1,89 @@
-<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>4-Bit Educational CPU</title>
-<style>
-:root{color-scheme:dark;--page:#0a1320;--panel:#111e2d;--line:#314359;--text:#f1f6fc;--sub:#afc0d3;--green:#82dfbc;--gold:#ffd28c}
-*{box-sizing:border-box}
-body{margin:0;background:var(--page);color:var(--text);font:16px/1.55 system-ui,sans-serif}
-main{max-width:1150px;margin:auto;padding:clamp(16px,4vw,42px)}
-header{margin:0 0 26px}
-h1{font-size:clamp(28px,5vw,52px);line-height:1.08;margin:10px 0 12px;letter-spacing:-.035em}
-h2{margin:0 0 12px;font-size:1.14rem;line-height:1.3}
-p{margin:0 0 14px;color:var(--sub)}
-.grid{display:grid;grid-template-columns:minmax(225px,.8fr) minmax(0,2fr);gap:18px;align-items:start}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(12px,2.4vw,24px);min-width:0}
-.eyebrow{color:var(--green);text-transform:uppercase;letter-spacing:.13em;font-size:.8rem;font-weight:750}
-.controls>*+*{margin-top:12px}
-.controls label{display:block;font-weight:650;margin-bottom:4px}
-button,select,input{font:inherit;color:inherit;background:#18283a;border:1px solid #496078;border-radius:8px;padding:7px 10px;max-width:100%}
-select,input{width:100%}
-button{cursor:pointer;font-weight:650}
-button:hover,button[aria-pressed="true"]{border-color:var(--green);color:var(--green)}
-button:disabled{opacity:.42;cursor:default}
-:focus-visible{outline:2px solid var(--green);outline-offset:3px}
-.buttons{display:flex;gap:7px;flex-wrap:wrap}
-.output{font-size:clamp(19px,3vw,25px);font-weight:750;color:var(--green);margin-bottom:8px}
-.mono,.tile strong,.signal strong{font-family:ui-monospace,monospace}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(49px,1fr));gap:6px;margin:16px 0}
-.tile,.signal{min-width:0;text-align:center;background:#0d1928;border:1px solid var(--line);border-radius:8px;padding:6px 3px;color:var(--sub)}
-.tile small,.signal small{display:block;font-size:.69rem}
-.tile strong,.signal strong{color:var(--text)}
-.tile[data-active="true"]{border-color:var(--green);background:#183830}
-.signal-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
-.wave{margin:12px 0 0;display:grid;gap:6px}
-.wave-row{display:grid;grid-template-columns:46px repeat(var(--samples),minmax(0,1fr));align-items:center;color:var(--sub);font-size:.73rem}
-.wave-row b{height:24px;border-inline-start:1px solid #26384e;position:relative;background:#101a25}
-.wave-row b.on{background:#183830}
-.wave-row b::after{content:"";position:absolute;left:0;right:0;border-top:2px solid var(--green);bottom:4px}
-.wave-row b.high::after{bottom:18px}
-footer{color:var(--sub);border-top:1px solid var(--line);font-size:.86rem;margin-top:20px;padding-top:12px}
-@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
-[hidden]{display:none!important}
-.rom{display:grid;gap:4px}.rom-row{border:1px solid var(--line);border-radius:7px;padding:6px 9px;white-space:pre-wrap}.rom-row[data-active]{border-color:var(--green);background:#183830}.rom-row small{margin-left:10px;color:var(--green)}
-</style>
-<main>
-<header>
-  <p class="eyebrow">SystemVerilog Lab</p>
-  <h1>4-Bit Educational CPU</h1>
-  <p>Follow one clock edge at a time as a 4-bit accumulator CPU executes a program.</p>
-</header>
-<div class="grid">
-  <section class="panel controls" aria-labelledby="controls-heading">
-    <h2 id="controls-heading">Controls</h2>
-    <div><label for="scenario">Scenario</label><select id="scenario"></select></div>
-    <div id="trace-controls">
-      <p id="step-detail"></p>
-      <div class="buttons"><button id="first">Reset trace</button><button id="prev">Previous step</button><button id="next">Next step</button></div>
-    </div>
-  </section>
-  <section class="panel" aria-labelledby="result-heading">
-    <h2 id="result-heading">CPU state after the edge</h2>
-    <div id="out" class="output" role="status" aria-live="polite"></div>
-    <p id="detail"></p>
-    <div id="visual"></div>
-  </section>
-</div>
-<footer>Execution samples captured by the Icarus Verilog testbench.</footer>
-</main>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-Bit Educational CPU · SystemVerilog Lab</title><style>*{box-sizing:border-box}html{scrollbar-gutter:stable}body{margin:0;background:#ebedf0;color:#1c232d;font:16px/1.5 'Segoe UI',system-ui,sans-serif}button,input,select{font:inherit;color:inherit}button,select,input:not([type=range]){border:1px solid currentColor;border-radius:6px;background:transparent;padding:.54rem .8rem;max-width:100%}button,select{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled){filter:brightness(1.18);box-shadow:0 0 0 2px currentColor inset}button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}input[type=range]{width:min(100%,320px);accent-color:var(--accent,#285caf)}:focus-visible{outline:3px solid #e09618;outline-offset:3px}a{color:inherit}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,4.5vw,4.6rem);line-height:1.02;letter-spacing:-.048em;text-wrap:balance}h2{font-size:1.18rem;line-height:1.25}small{font-size:.82rem}strong,output{font-weight:700}.review{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px max(18px,calc((100vw - 1350px)/2));background:#111925;color:#fff;position:sticky;top:0;z-index:5}.brand{display:flex;gap:10px;align-items:center;text-decoration:none;font-weight:700;white-space:nowrap}.brand b{padding:3px 7px;border:1px solid #91a5c3;color:#c9d8ef}.brand small{display:block;color:#bfcce0;font-weight:400}.jump{display:flex;align-items:center;gap:10px;font-size:.87rem}.jump select{background:#212d3e;max-width:min(280px,52vw)}.flag{color:#bfcce0;font-size:.8rem}.screen{min-height:calc(100vh - 66px);padding:clamp(22px,4.5vw,60px) max(clamp(16px,5vw,74px),calc((100vw - 1350px)/2));overflow:hidden}.screen>.subtitle,.heading p{margin-top:12px;max-width:58ch}.screen footer{margin-top:27px;padding-top:13px;border-top:1px solid currentColor;font-size:.81rem;opacity:.82;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.col{display:grid;gap:12px}.muted{opacity:.78}.mono,code,pre{font-family:Consolas,'Courier New',monospace}.table{width:100%;border-collapse:collapse;text-align:left}.table td,.table th{padding:.45rem .7rem;border-bottom:1px solid #8a8a8a50}.table th{font-size:.8rem}.active{outline:2px solid var(--accent);outline-offset:-2px}.pill{display:inline-flex;border:1px solid currentColor;border-radius:99px;padding:3px 9px;font-size:.81rem}.primary{background:var(--accent)!important;color:var(--btn,#fff)!important;border-color:transparent!important}.readout{font:700 clamp(1.35rem,3vw,2.55rem)/1.15 Consolas,monospace}.section-label{text-transform:uppercase;font-size:.78rem;letter-spacing:.12em;font-weight:750}.field{display:grid;gap:4px}.field input[type=number]{width:6.2rem}.data-empty{opacity:.64}.wave{display:block;width:100%;height:auto;overflow:visible}.wave .gridline{stroke:currentColor;opacity:.15}.wave .trace{fill:none;stroke:var(--accent);stroke-width:3;vector-effect:non-scaling-stroke}.wave .cursor{stroke:currentColor;stroke-width:1;stroke-dasharray:4 4}.wave text{fill:currentColor;font:14px Consolas,monospace}
+.cpu{background:#101725;color:#e9eefb;--accent:#c0a9fd;--btn:#1f1236}.cpu .debugger{margin-top:15px;border:1px solid #556481;background:#131e31}.cpu .menubar{background:#24324b;padding:10px 12px;display:flex;gap:9px;flex-wrap:wrap;align-items:center}.cpu select{background:#24324b}.cpu .debugbody{display:grid;grid-template-columns:1.35fr .9fr;min-height:285px}.cpu .codepane,.cpu .registers{padding:12px 14px}.cpu .registers{background:#1b2640}.cpu .cursorline{background:#3d315e;color:#f8eeff}.cpu .regstrip{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.cpu .regstrip code{background:#283454;padding:7px 9px}.cpu .history{max-height:155px;overflow:auto;margin-top:10px}
+@media(max-width:1050px){.gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.review{position:static}.flag{display:none}.counter .instrument,.bcd .worksheet,.mult .worksheet,.det .flow,.ram .memory,.spi .analyzer,.cpu .debugbody{grid-template-columns:1fr}.pwm .scopebar{grid-template-columns:1fr 1fr}.fifo .conveyor{grid-template-columns:repeat(4,minmax(0,1fr))}.fifo .stations{gap:6px}.fifo .stations section{padding:10px}.uart .frame button small{font-size:.66rem}.uart .postal{gap:6px}.spi .chip{padding:5px}.spi .wires{font-size:.72rem}.screen .table td,.screen .table th{padding:.39rem .42rem}}
+
+.review>a:last-child{font-size:.85rem}.screen details{margin-top:1rem;border-block-start:1px solid currentColor;padding-top:.7rem}.screen summary{cursor:pointer}.screen details table{margin-top:.7rem}.mult .worksheet{display:flex;flex-direction:column;max-width:780px;margin-inline:auto;gap:16px}.mult .keypad{display:flex;flex-wrap:wrap;align-items:end;gap:14px}.mult .keypad p{width:100%}.mult .paper{border-top:7px solid #b54b24}.uart .frame button small{font-size:clamp(9px,1.4vw,13px)}.spi select{background:#292e30}
+</style></head><body><header class="review"><a class="brand" href="https://github.com/Thinh-2149"><b>SV</b><span>SystemVerilog Lab</span></a><a href="https://github.com/Thinh-2149/systemverilog-educational-cpu">SystemVerilog source ↗</a></header>
+<main id="app"><section class="screen cpu"><h1>4-Bit Educational CPU</h1><p>Loading circuit data…</p></section></main>
 <script>
 'use strict';
-const programs = TRACE_PAYLOAD;
-const el = id => document.getElementById(id);
-const pick = el('scenario');
-const visual = el('visual');
-const hex = n => n.toString(16).toUpperCase();
-const byte = n => hex(n).padStart(2,'0');
-const names = ['LDI','ADD','SUB','JMP','JZ'];
-function disassemble(value) {
-  const op = value >> 4, arg = value & 15;
-  if (op === 15) return 'HLT';
-  return names[op] ? names[op] + ' 0x' + hex(arg) : 'Invalid';
+const id="cpu";
+let rtl=TRACE_PAYLOAD;
+const $ = id => document.getElementById(id);
+const bin=(v,n=4)=>Number(v).toString(2).padStart(n,'0');
+const hex=(v,n=2)=>Number(v).toString(16).toUpperCase().padStart(n,'0');
+const byte=v=>v==null?'XX':'0x'+hex(v);
+const cap=(v,min,max)=>Math.max(min,Math.min(max,Math.trunc(Number(v)||0)));
+const button=(act,label,cls='',attrs='')=>'<button data-act="'+act+'" class="'+cls+'" '+attrs+'>'+label+'</button>';
+const isOn=v=>v?'aria-pressed="true"':'aria-pressed="false"';
+const range=(id,v,max,label)=>'<label class="field">'+label+' <strong>'+v+'</strong><input data-field="'+id+'" type="range" min="0" max="'+max+'" value="'+v+'"></label>';
+const num=(id,v,max,label)=>'<label class="field">'+label+'<input data-field="'+id+'" type="number" min="0" max="'+max+'" value="'+v+'"></label>';
+const selector=(id,labels,n)=>'<select data-field="'+id+'" aria-label="'+id+'">'+labels.map((l,i)=>'<option value="'+i+'" '+(i===n?'selected':'')+'>'+l+'</option>').join('')+'</select>';
+const label=(s)=>'<span class="section-label">'+s+'</span>';
+const intro=(title,note)=>'<div class="heading"><h1>'+title+'</h1><p>'+note+'</p></div>';
+const info=(s)=>'<p class="muted" role="status">'+s+'</p>';
+const trs=(rows,active=-1)=>rows.map((r,i)=>'<tr class="'+(i===active?'cursorline':'')+'">'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+const table=(heads,rows,active=-1)=>'<table class="table"><thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+trs(rows,active)+'</tbody></table>';
+
+const app=$("app"),logic={},views={};
+
+
+let state,renderVersion=0;
+function render(){renderVersion++;app.innerHTML='<section class="screen '+id+'">'+views[id](state)+'<footer><span>'+("Icarus Verilog testbench data")+'</span><a href="https://github.com/Thinh-2149/systemverilog-educational-cpu/actions">Waveform and synthesis artifacts ↗</a></footer></section>';}
+function keepFocus(key,val,selection){
+ const el=Array.from(app.querySelectorAll('[data-'+key+']')).find(x=>x.dataset[key]===val);
+ if(el&&!el.disabled){el.focus({preventScroll:true});
+  if(selection&&el.setSelectionRange)try{el.setSelectionRange(...selection);}catch(e){}
+ }
 }
-programs.forEach((program,index) => pick.add(new Option(program.name,index)));
-let index = 0;
-function tile(label,value) {
-  const tile = document.createElement('div');
-  tile.className = 'signal';
-  const caption = document.createElement('small');
-  caption.textContent = label;
-  const data = document.createElement('strong');
-  data.textContent = value;
-  tile.append(caption,data);
-  return tile;
+app.addEventListener('click',e=>{
+ const target=e.target.closest('button[data-act]');
+ if(!target)return;
+ logic[id].act(state,target.dataset.act);
+ render();keepFocus('act',target.dataset.act);
+});
+function change(e){
+ const target=e.target;
+ if(!target.dataset.field)return;
+ if(e.type==='input'&&target.type!=='number')return;
+ if(id==='det'&&target.dataset.field==='stream'){state.input=target.value.replace(/[^01]/g,'').slice(0,32);return;}
+ logic[id].field(state,target.dataset.field,target.value);
+ if(target.type==='number'){
+  if(e.type==='change'){const version=renderVersion;setTimeout(()=>{if(version===renderVersion)render();},150);}
+  return;
+ }
+ render();
+ if(target.type==='radio')app.querySelector('[data-field=op]:checked')?.focus({preventScroll:true});
+ else keepFocus('field',target.dataset.field);
 }
-function render() {
-  const {rom,trace} = programs[Number(pick.value)];
-  const [,oldPc,oldAcc,oldHalt,instruction,enabled,pc,acc,zero,halted] = trace[index];
-  const op = instruction >> 4;
-  const branch = op === 4 && enabled && !oldHalt;
-  el('out').textContent = 'PC 0x' + hex(pc) + ' · ACC 0x' + hex(acc);
-  el('detail').textContent = !enabled ? 'Step disabled. The registers hold through this rising edge.' :
-    oldHalt ? 'CPU is halted. The registers hold.' :
-    branch ? (oldAcc === 0 ? 'JZ taken.' : 'JZ falls through.') :
-    halted ? (op === 15 ? 'HLT executed.' : 'Invalid opcode halted the CPU.') :
-    'Executed ' + disassemble(instruction) + ' on the rising edge.';
-  el('step-detail').textContent = 'Edge ' + (index+1) + ' of ' + trace.length;
-  el('prev').disabled = index === 0;
-  el('next').disabled = index === trace.length-1;
-  visual.replaceChildren();
-  const registers = document.createElement('div');
-  registers.className = 'signal-grid';
-  registers.append(tile('Fetched byte','0x'+byte(instruction)),tile('PC before','0x'+hex(oldPc)),tile('Zero',zero),tile('Halted',halted));
-  visual.append(registers);
-  const heading = document.createElement('h2');
-  heading.textContent = 'Program ROM';
-  visual.append(heading);
-  const table = document.createElement('div');
-  table.className = 'rom';
-  rom.forEach((value,address) => {
-    const cell = document.createElement('div');
-    cell.className = 'rom-row mono';
-    if (address === oldPc) cell.dataset.active = 'true';
-    cell.textContent = '0x'+hex(address)+'   '+byte(value)+'   '+disassemble(value);
-    if (address === oldPc) {
-      const flag = document.createElement('small');
-      flag.textContent = 'Fetched';
-      cell.append(flag);
-    }
-    table.append(cell);
-  });
-  visual.append(table);
-}
-pick.addEventListener('change', () => {index=0; render();});
-el('first').onclick = () => {index=0; render();};
-el('prev').onclick = () => {index--; render();};
-el('next').onclick = () => {index++; render();};
-render();
-</script>
-</html>
+app.addEventListener('input',change);app.addEventListener('change',change);
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.type==='number'){e.preventDefault();const key=e.target.dataset.field;render();keepFocus('field',key);}});
+
+function start(){state=logic[id].init();render();}
+const codePrograms=rtl.map(program=>[program.name,program.rom]);
+const ops=['LDI','ADD','SUB','JMP','JZ'];
+function dis(v){const op=v>>4;return op===15?'HLT':ops[op]?ops[op]+' 0x'+hex(v&15,1):'Invalid 0x'+hex(v);}
+logic.cpu={
+ init:()=>({program:1,pc:0,a:0,halt:false,log:[],cursor:0}),
+ field(s,k,v){Object.assign(s,this.init(),{program:Number(v)});},
+ act(s,a){
+  if(a==='reset'){const program=s.program;Object.assign(s,this.init(),{program});return;}
+  if(s.halt)return;
+  const row=rtl[s.program].trace[s.cursor+1];
+  if(!row)return;
+  s.cursor++;
+  const [,old,oldAcc,,v,,pc,acc,,halted]=row;
+  let instruction=dis(v);
+  if((v>>4)===4) instruction+=oldAcc===0?' · taken':' · fallthrough';
+  Object.assign(s,{pc,a:acc,halt:Boolean(halted)});
+  s.log.unshift([old,instruction,pc,acc]);
+ }
+};
+views.cpu=s=>intro('4-Bit Educational CPU','Step through a short program. The ROM listing follows the program counter while the debugger records each instruction.')+
+ '<div class="debugger"><div class="menubar">'+selector('program',codePrograms.map(p=>p[0]),s.program)+button('step','Step instruction','primary',s.halt?'disabled':'')+button('reset','Reset CPU')+'<span class="pill">'+(s.halt?'Halted':'Ready')+'</span></div>'+
+ '<div class="debugbody"><div class="codepane mono"><h2>Program ROM</h2>'+table(['Address','Byte','Instruction'],codePrograms[s.program][1].map((v,i)=>[(i===s.pc?'▶ ':'')+'0x'+hex(i,1),hex(v),dis(v)]),s.pc)+'</div><div class="registers"><h2>Registers</h2><div class="regstrip"><code>PC '+hex(s.pc,1)+'</code><code>ACC '+hex(s.a,1)+'</code><code>Z '+Number(!s.a)+'</code></div><h2>Execution log</h2><div class="history">'+(s.log.length?table(['PC','Instruction','Next PC','ACC'],s.log.map(([pc,instruction,next,a])=>[hex(pc,1),instruction,hex(next,1),hex(a,1)])):info('Start at address 0.'))+'</div></div></div></div>';
+
+start();
+</script></body></html>
