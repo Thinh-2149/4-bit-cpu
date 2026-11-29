@@ -1,8 +1,8 @@
-# 4-Bit Educational CPU in SystemVerilog
+# Tiny 4-Bit CPU
 
-[Open the interactive lab on GitHub Pages](https://thinh-2149.github.io/systemverilog-educational-cpu/)
+[Open the interactive lab on GitHub Pages](https://thinh-2149.github.io/4-bit-cpu/)
 
-Follow each clock edge as an accumulator CPU fetches, decodes and executes a short program. The arithmetic datapath uses the original [4-Bit ALU](https://github.com/Thinh-2149/systemverilog-alu-4bit/blob/main/rtl/alu4.sv) from this portfolio.
+Follow each clock edge as an accumulator CPU fetches, decodes and executes a short program. The arithmetic datapath uses the original [4-Bit ALU](https://github.com/Thinh-2149/4-bit-alu/blob/main/rtl/alu4.sv) from this portfolio.
 
 ```text
 PC → external program ROM → decoder → next PC and register controls
